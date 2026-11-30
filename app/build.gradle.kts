@@ -37,8 +37,8 @@ namespace = "com.example.consaldo"
         applicationId = "com.example.consaldo"
         minSdk = 26 // Android 8.0 Oreo, como pide el NFC Mifare Classic
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.8.3"
+        versionCode = 13
+        versionName = "1.8.4"
     }
 
     buildTypes {
