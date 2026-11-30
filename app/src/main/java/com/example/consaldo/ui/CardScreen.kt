@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material3.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,13 +63,24 @@ fun CardScreen(
     onSaveNewCard: (String, String, Double, Long) -> Unit,
     onDeleteReading: (Long) -> Unit,
     onRenameCard: (String, String) -> Unit,
-    onDeleteCard: (String) -> Unit
+    onDeleteCard: (String) -> Unit,
+    onExportCard: (String, Uri) -> Unit,
+    onImportCard: (Uri) -> Unit
 ) {
     var page by remember { mutableStateOf(Page.HOME) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var newCardName by remember { mutableStateOf("Mi tarjeta") }
     var editingCard by remember { mutableStateOf<SavedCardRecord?>(null) }
     var editName by remember { mutableStateOf("") }
+    var pendingExportUid by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val uid = pendingExportUid
+        if (uri != null && uid != null) onExportCard(uid, uri)
+        pendingExportUid = null
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onImportCard(uri)
+    }
 
     val successful = (state as? ScanState.Done)?.result as? MifareCardReader.ReadResult.Success
     val scanned = successful?.data
@@ -147,7 +161,13 @@ fun CardScreen(
                             selectedUid = selectedUid,
                             onSelect = onSelectCard,
                             onEdit = { editingCard = it; editName = it.name },
-                            onDelete = onDeleteCard
+                            onDelete = onDeleteCard,
+                            onExport = { card ->
+                                pendingExportUid = card.uid
+                                val safeName = card.name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(40).ifBlank { "tarjeta" }
+                                exportLauncher.launch("conSaldo-$safeName.json")
+                            },
+                            onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
                         )
                     }
                 }
@@ -614,7 +634,8 @@ private fun HistoryPage(
 private fun DismissibleReadingItem(
     reading: ReadingRecord,
     cardName: String,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onExport: () -> Unit
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value -> value != SwipeToDismissBoxValue.StartToEnd }
@@ -775,10 +796,19 @@ private fun CardsPage(
     selectedUid: String?,
     onSelect: (String) -> Unit,
     onEdit: (SavedCardRecord) -> Unit,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onExport: (SavedCardRecord) -> Unit,
+    onImport: () -> Unit
 ) {
     if (cards.isEmpty()) {
-        EmptyMessage("Aún no has guardado ninguna tarjeta. Acerca una tarjeta al móvil para añadirla.")
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            EmptyMessage("Aún no has guardado ninguna tarjeta. También puedes recuperar una copia de seguridad.")
+            OutlinedButton(onClick = onImport) { Text("Importar tarjeta") }
+        }
     } else {
         LazyColumn(
             contentPadding = PaddingValues(bottom = 16.dp),
@@ -792,6 +822,9 @@ private fun CardsPage(
                         color = Color(0xFFB7C7BA),
                         fontSize = 14.sp
                     )
+                    OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+                        Text("Importar tarjeta desde archivo")
+                    }
                 }
             }
             items(cards, key = { it.uid }) { card ->
@@ -800,7 +833,8 @@ private fun CardsPage(
                     isSelected = card.uid == selectedUid,
                     onSelect = { onSelect(card.uid) },
                     onEdit = { onEdit(card) },
-                    onDelete = { onDelete(card.uid) }
+                    onDelete = { onDelete(card.uid) },
+                    onExport = { onExport(card) }
                 )
             }
         }
@@ -892,6 +926,7 @@ private fun DismissibleSavedCardItem(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
+                        TextButton(onClick = onExport) { Text("Exportar") }
                         TextButton(onClick = onEdit) { Text("Renombrar") }
                     }
                 }
