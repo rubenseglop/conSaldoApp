@@ -5,7 +5,20 @@ plugins {
 }
 
 android {
-    namespace = "com.example.consaldo"
+    
+    signingConfigs {
+        create("masterRelease") {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+                storeType = "PKCS12"
+            }
+        }
+    }
+namespace = "com.example.consaldo"
     compileSdk = 34
 
     signingConfigs {
@@ -30,6 +43,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
         }
     }
