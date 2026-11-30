@@ -634,8 +634,7 @@ private fun HistoryPage(
 private fun DismissibleReadingItem(
     reading: ReadingRecord,
     cardName: String,
-    onDelete: () -> Unit,
-    onExport: () -> Unit
+    onDelete: () -> Unit
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value -> value != SwipeToDismissBoxValue.StartToEnd }
@@ -806,7 +805,12 @@ private fun CardsPage(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            EmptyMessage("Aún no has guardado ninguna tarjeta. También puedes recuperar una copia de seguridad.")
+            Text(
+                "Aún no has guardado ninguna tarjeta. También puedes recuperar una copia de seguridad.",
+                color = Color(0xFFD9E2DB),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp)
+            )
             OutlinedButton(onClick = onImport) { Text("Importar tarjeta") }
         }
     } else {
@@ -848,7 +852,8 @@ private fun DismissibleSavedCardItem(
     isSelected: Boolean,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onExport: () -> Unit
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value -> value != SwipeToDismissBoxValue.StartToEnd }
