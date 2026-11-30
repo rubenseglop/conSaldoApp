@@ -7,6 +7,8 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.nfc.NfcAdapter
 import android.nfc.Tag
+import android.net.Uri
+import android.widget.Toast
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -77,7 +79,9 @@ class MainActivity : ComponentActivity() {
                 onSaveNewCard = { uid, name, balance, timestamp -> saveNewCard(uid, name, balance, timestamp) },
                 onDeleteReading = { id -> store.deleteReading(id); refreshData() },
                 onRenameCard = { uid, name -> store.renameCard(uid, name); refreshData(); SaldoWidgetProvider.updateAll(this) },
-                onDeleteCard = { uid -> store.deleteCard(uid); if (selectedUid == uid) selectedUid = store.cards().firstOrNull()?.uid; persistSelected(); refreshData(); SaldoWidgetProvider.updateAll(this) }
+                onDeleteCard = { uid -> store.deleteCard(uid); if (selectedUid == uid) selectedUid = store.cards().firstOrNull()?.uid; persistSelected(); refreshData(); SaldoWidgetProvider.updateAll(this) },
+                onExportCard = { uid, uri -> exportCardBackup(uid, uri) },
+                onImportCard = { uri -> importCardBackup(uri) }
             )
 
             updateInfo?.let { update ->
@@ -139,6 +143,44 @@ class MainActivity : ComponentActivity() {
         persistSelected()
         refreshData()
         SaldoWidgetProvider.updateAll(this)
+    }
+
+    private fun exportCardBackup(uid: String, uri: Uri) {
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val json = store.exportCardJson(uid)
+                    contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                        ?: error("No se pudo crear el archivo")
+                }
+                Toast.makeText(this@MainActivity, "Copia de seguridad exportada", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "No se pudo exportar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun importCardBackup(uri: Uri) {
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?: error("No se pudo leer el archivo")
+                    store.importCardJson(json)
+                }
+                selectedUid = result.uid
+                persistSelected()
+                refreshData()
+                SaldoWidgetProvider.updateAll(this@MainActivity)
+                Toast.makeText(
+                    this@MainActivity,
+                    "Tarjeta importada: ${result.addedReadings} consultas añadidas, ${result.duplicateReadings} repetidas omitidas",
+                    Toast.LENGTH_LONG
+                ).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "No se pudo importar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun enableForegroundDispatch() {
