@@ -20,20 +20,7 @@ android {
     }
 namespace = "com.example.consaldo"
     compileSdk = 34
-
-    signingConfigs {
-        getByName("debug") {
-            // Keystore fijo versionado en el repo: así todos los builds (tu
-            // máquina, GitHub Actions...) firman igual y las actualizaciones
-            // se instalan encima de la anterior sin tener que desinstalar.
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-
-    defaultConfig {
+defaultConfig {
         applicationId = "com.example.consaldo"
         minSdk = 26 // Android 8.0 Oreo, como pide el NFC Mifare Classic
         targetSdk = 34
