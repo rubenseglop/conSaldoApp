@@ -24,8 +24,8 @@ defaultConfig {
         applicationId = "com.example.consaldo"
         minSdk = 26 // Android 8.0 Oreo, como pide el NFC Mifare Classic
         targetSdk = 34
-        versionCode = 15
-        versionName = "1.8.6"
+        versionCode = 16
+        versionName = "1.8.7"
     }
 
     buildTypes {
