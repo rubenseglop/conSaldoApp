@@ -146,6 +146,7 @@ fun CardScreen(
                     .padding(padding)
             ) {
                 AppHeader(page, Modifier.padding(horizontal = 22.dp, vertical = 16.dp))
+                AppSharingButton("conSaldo")
                 Box(
                     modifier = Modifier
                         .weight(1f)
