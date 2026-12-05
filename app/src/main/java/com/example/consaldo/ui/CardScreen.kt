@@ -146,7 +146,6 @@ fun CardScreen(
                     .padding(padding)
             ) {
                 AppHeader(page, Modifier.padding(horizontal = 22.dp, vertical = 16.dp))
-                AppSharingButton("conSaldo")
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -296,6 +295,7 @@ private fun AppHeader(page: Page, modifier: Modifier = Modifier) {
             )
             Text(title, color = Color(0xFFB7C7BA), fontSize = 14.sp)
         }
+        AppSharingButton("conSaldo")
     }
 }
 
