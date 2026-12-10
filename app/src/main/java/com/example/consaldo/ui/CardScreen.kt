@@ -784,6 +784,14 @@ private fun StatsPage(
             PageHeading("Este mes", "Actividad de ${card.name}")
             StatTile("Gasto aproximado", money(consumption), "Según los cambios de saldo")
             StatTile("Aumentos de saldo", money(increases), "Incluye posibles recargas")
+            val daysElapsed = java.time.temporal.ChronoUnit.DAYS.between(
+                java.time.Instant.ofEpochMilli(monthStart).atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+                java.time.LocalDate.now()
+            ).toInt().coerceAtLeast(1)
+            val lastMovement = if (list.size >= 2) list.last().balance - list[list.lastIndex - 1].balance else 0.0
+            StatTile("Consumo medio diario", money(consumption / daysElapsed), "Promedio desde el inicio del mes")
+            StatTile("Último movimiento", money(kotlin.math.abs(lastMovement)),
+                if (lastMovement < 0) "Disminución desde la consulta anterior" else if (lastMovement > 0) "Aumento desde la consulta anterior" else "Sin cambio registrado")
             StatTile("Consultas realizadas", list.size.toString(), "Durante este mes")
             StatTile("Último saldo", money(card.balance), "Saldo guardado")
         }
