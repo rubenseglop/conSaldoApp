@@ -82,7 +82,7 @@ internal fun ChartsPage(cards: List<SavedCardRecord>, readings: List<ReadingReco
     val increases = movements.sumOf { it.second.coerceAtLeast(0.0) }
 
     if (card == null) {
-        EmptyMessage("Guarda una tarjeta y realiza al menos una lectura para ver tus gráficas.")
+        ChartEmpty("Guarda una tarjeta y realiza al menos una lectura para ver tus gráficas.")
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
