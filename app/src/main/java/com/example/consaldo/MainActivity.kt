@@ -156,19 +156,31 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIntent(intent) }
 
     private fun refreshData() {
-        savedCards = store.cards()
-        savedReadings = store.readings(null, 300)
-        if (selectedUid != null && savedCards.none { it.uid == selectedUid }) selectedUid = savedCards.firstOrNull()?.uid
-        if (selectedUid == null) selectedUid = savedCards.firstOrNull()?.uid
-        savedAnalyticsReadings = selectedUid?.let { store.readings(it, Int.MAX_VALUE) } ?: emptyList()
-        persistSelected()
+        lifecycleScope.launch {
+            val snapshot = withContext(Dispatchers.IO) {
+                val cards = store.cards()
+                val activeUid = selectedUid?.takeIf { uid -> cards.any { it.uid == uid } }
+                    ?: cards.firstOrNull()?.uid
+                val recentReadings = store.readings(null, 300)
+                val analyticsReadings = activeUid?.let { store.readings(it, Int.MAX_VALUE) } ?: emptyList()
+                Triple(cards, recentReadings, activeUid to analyticsReadings)
+            }
+            savedCards = snapshot.first
+            savedReadings = snapshot.second
+            selectedUid = snapshot.third.first
+            savedAnalyticsReadings = snapshot.third.second
+            persistSelected()
+        }
     }
 
     private fun selectCard(uid: String) {
         selectedUid = uid
         uiState = ScanState.Idle
-        savedAnalyticsReadings = store.readings(uid, Int.MAX_VALUE)
         persistSelected()
+        lifecycleScope.launch {
+            val history = withContext(Dispatchers.IO) { store.readings(uid, Int.MAX_VALUE) }
+            if (selectedUid == uid) savedAnalyticsReadings = history
+        }
     }
     private fun persistSelected() { getPreferences(Context.MODE_PRIVATE).edit().putString("selected_uid", selectedUid).apply() }
 
