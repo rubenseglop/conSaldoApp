@@ -249,7 +249,11 @@ private fun MovementBarChart(buckets: List<MovementBucket>) {
         }
     }
     Row(Modifier.fillMaxWidth().padding(start = 74.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        visible.forEach { bucket -> Text(bucket.label, color = Color(0xFF9BA99E), fontSize = 9.sp, maxLines = 1) }
+        val labelIndices = if (visible.size <= 4) visible.indices.toList()
+            else listOf(0, visible.size / 3, (visible.size * 2) / 3, visible.lastIndex).distinct()
+        labelIndices.forEach { index ->
+            Text(visible[index].label, color = Color(0xFF9BA99E), fontSize = 9.sp, maxLines = 1)
+        }
     }
 }
 
