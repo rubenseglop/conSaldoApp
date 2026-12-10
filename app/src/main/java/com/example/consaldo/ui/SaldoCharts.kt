@@ -87,7 +87,7 @@ internal fun ChartsPage(cards: List<SavedCardRecord>, readings: List<ReadingReco
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        PageHeading("Análisis del saldo", card.name)
+        ChartPageHeading("Análisis del saldo", card.name)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SummaryMetric("Disminuciones", money(decreases), Color(0xFFE1A56D), Modifier.weight(1f))
             SummaryMetric("Aumentos", money(increases), GreenLight, Modifier.weight(1f))
@@ -120,6 +120,14 @@ internal fun ChartsPage(cards: List<SavedCardRecord>, readings: List<ReadingReco
             "La app solo conoce el saldo en el momento de cada lectura NFC.",
             color = Color(0xFF9BA99E), fontSize = 12.sp)
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun ChartPageHeading(title: String, subtitle: String) {
+    Column(modifier = Modifier.padding(bottom = 4.dp)) {
+        Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Color(0xFF9BA99E), fontSize = 14.sp)
     }
 }
 
