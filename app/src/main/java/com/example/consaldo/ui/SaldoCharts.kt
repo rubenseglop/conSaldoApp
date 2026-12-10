@@ -155,62 +155,110 @@ private fun ChartSurface(title: String, subtitle: String, content: @Composable C
 @Composable
 private fun BalanceLineChart(history: List<ReadingRecord>) {
     val points = history.takeLast(80)
-    Canvas(Modifier.fillMaxWidth().height(190.dp).semantics {
-        contentDescription = "Gráfica de evolución del saldo con " + points.size + " últimas lecturas."
-    }) {
-        val left = 8.dp.toPx()
-        val right = size.width - 8.dp.toPx()
-        val top = 12.dp.toPx()
-        val bottom = size.height - 12.dp.toPx()
-        val values = points.map { it.balance.toFloat() }
-        val low = values.minOrNull() ?: 0f
-        val high = values.maxOrNull() ?: 0f
-        val spread = max(high - low, 0.01f)
-        fun y(value: Float) = bottom - ((value - low) / spread) * (bottom - top)
-        repeat(4) { index ->
-            val lineY = top + (bottom - top) * index / 3f
-            drawLine(Color(0xFF34483A), Offset(left, lineY), Offset(right, lineY), 1.dp.toPx())
-        }
-        if (points.size == 1) {
-            drawCircle(GreenLight, 6.dp.toPx(), Offset((left + right) / 2f, y(values.first())))
-        } else if (points.size > 1) {
-            val path = Path()
-            points.forEachIndexed { index, _ ->
-                val x = left + (right - left) * index / points.lastIndex.toFloat()
-                val pointY = y(values[index])
-                if (index == 0) path.moveTo(x, pointY) else path.lineTo(x, pointY)
-                drawCircle(GreenLight, 3.dp.toPx(), Offset(x, pointY))
+    val zone = remember { ZoneId.systemDefault() }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM", Locale("es", "ES")) }
+    val values = points.map { it.balance }
+    val low = values.minOrNull() ?: 0.0
+    val high = values.maxOrNull() ?: 0.0
+    val spread = (high - low).takeIf { it > 0.0001 } ?: max(kotlin.math.abs(high) * 0.05, 1.0)
+    val axisMin = low - if (high == low) spread / 2 else 0.0
+    val axisMax = high + if (high == low) spread / 2 else 0.0
+    val labels = (0..4).map { axisMax - (axisMax - axisMin) * it / 4.0 }
+    val markerIndices = remember(points) {
+        if (points.size <= 12) points.indices.toList()
+        else (0..11).map { it * points.lastIndex / 11 }.distinct()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().height(190.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.width(66.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                labels.forEach { value -> Text(axisMoney(value), color = Color(0xFF9BA99E), fontSize = 9.sp, maxLines = 1) }
             }
-            drawPath(path, GreenLight, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+            Canvas(Modifier.weight(1f).fillMaxHeight().semantics {
+                contentDescription = "Evolución del saldo: ${points.size} lecturas; escala de ${money(axisMin)} a ${money(axisMax)}."
+            }) {
+                val left = 5.dp.toPx()
+                val right = size.width - 5.dp.toPx()
+                val top = 8.dp.toPx()
+                val bottom = size.height - 8.dp.toPx()
+                fun y(value: Double) = bottom - ((value - axisMin) / (axisMax - axisMin)).toFloat() * (bottom - top)
+                repeat(5) { index ->
+                    val lineY = top + (bottom - top) * index / 4f
+                    drawLine(Color(0xFF34483A), Offset(left, lineY), Offset(right, lineY), 1.dp.toPx())
+                }
+                if (points.size == 1) {
+                    drawCircle(GreenLight, 5.dp.toPx(), Offset((left + right) / 2f, y(points.first().balance)))
+                } else if (points.size > 1) {
+                    val path = Path()
+                    points.forEachIndexed { index, point ->
+                        val x = left + (right - left) * index / points.lastIndex.toFloat()
+                        val py = y(point.balance)
+                        if (index == 0) path.moveTo(x, py) else path.lineTo(x, py)
+                    }
+                    drawPath(path, GreenLight, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+                    markerIndices.forEach { index ->
+                        val x = left + (right - left) * index / points.lastIndex.toFloat()
+                        val py = y(points[index].balance)
+                        drawCircle(Color(0xFF09120D), 5.dp.toPx(), Offset(x, py))
+                        drawCircle(GreenLight, 3.5.dp.toPx(), Offset(x, py))
+                    }
+                }
+            }
         }
+        Row(Modifier.fillMaxWidth().padding(start = 74.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf(0, points.lastIndex / 2, points.lastIndex).distinct().forEach { index ->
+                Text(Instant.ofEpochMilli(points[index].timestamp).atZone(zone).toLocalDate().format(dateFormatter),
+                    color = Color(0xFF9BA99E), fontSize = 10.sp)
+            }
+        }
+        Text(if (points.size > 12) "Se muestran ${markerIndices.size} puntos representativos de ${points.size} lecturas."
+            else "Cada punto representa una lectura NFC.", color = Color(0xFF9BA99E), fontSize = 10.sp)
     }
 }
 
 @Composable
 private fun MovementBarChart(buckets: List<MovementBucket>) {
     val visible = buckets.takeLast(8)
-    Canvas(Modifier.fillMaxWidth().height(170.dp).semantics {
-        contentDescription = "Gráfica de barras de disminuciones y aumentos de saldo por periodo."
-    }) {
-        val top = 8.dp.toPx()
-        val bottom = size.height - 8.dp.toPx()
-        val baseline = (top + bottom) / 2f
-        drawLine(Color(0xFF819186), Offset(0f, baseline), Offset(size.width, baseline), 1.dp.toPx())
-        val maxValue = max(visible.maxOfOrNull { max(it.decreases, it.increases).toFloat() } ?: 0f, 0.01f)
-        val slot = size.width / max(visible.size, 1)
-        val barWidth = minOf(12.dp.toPx(), slot * 0.25f)
-        visible.forEachIndexed { index, bucket ->
-            val center = slot * (index + 0.5f)
-            val down = bucket.decreases.toFloat() / maxValue * (bottom - top) * 0.43f
-            val up = bucket.increases.toFloat() / maxValue * (bottom - top) * 0.43f
-            if (down > 0f) drawRoundRect(Color(0xFFE1A56D),
-                Offset(center - barWidth - 2.dp.toPx(), baseline), Size(barWidth, down), CornerRadius(4.dp.toPx()))
-            if (up > 0f) drawRoundRect(GreenLight,
-                Offset(center + 2.dp.toPx(), baseline - up), Size(barWidth, up), CornerRadius(4.dp.toPx()))
+    val maxValue = (visible.maxOfOrNull { max(it.decreases, it.increases) } ?: 0.0).coerceAtLeast(0.01)
+    val scaleMax = maxValue * 1.15
+    val scaleLabels = listOf(scaleMax, scaleMax / 2.0, 0.0)
+    Row(Modifier.fillMaxWidth().height(170.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.width(66.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+            scaleLabels.forEach { value -> Text(axisMoney(value), color = Color(0xFF9BA99E), fontSize = 9.sp, maxLines = 1) }
+        }
+        Canvas(Modifier.weight(1f).fillMaxHeight().semantics {
+            contentDescription = "Movimientos por periodo con escala de cero a ${money(scaleMax)}."
+        }) {
+            val top = 8.dp.toPx()
+            val bottom = size.height - 8.dp.toPx()
+            val chartHeight = bottom - top
+            scaleLabels.forEachIndexed { index, _ ->
+                val y = top + chartHeight * index / 2f
+                drawLine(Color(0xFF34483A), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+            }
+            val slot = size.width / max(visible.size, 1)
+            val barWidth = minOf(12.dp.toPx(), slot * 0.25f)
+            visible.forEachIndexed { index, bucket ->
+                val center = slot * (index + 0.5f)
+                val down = bucket.decreases.toFloat() / scaleMax.toFloat() * chartHeight
+                val up = bucket.increases.toFloat() / scaleMax.toFloat() * chartHeight
+                if (down > 0f) drawRoundRect(Color(0xFFE1A56D),
+                    Offset(center - barWidth - 2.dp.toPx(), bottom - down), Size(barWidth, down), CornerRadius(4.dp.toPx()))
+                if (up > 0f) drawRoundRect(GreenLight,
+                    Offset(center + 2.dp.toPx(), bottom - up), Size(barWidth, up), CornerRadius(4.dp.toPx()))
+            }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        visible.forEach { Text(it.label, color = Color(0xFF9BA99E), fontSize = 9.sp, maxLines = 1) }
+    Row(Modifier.fillMaxWidth().padding(start = 74.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        visible.forEach { bucket -> Text(bucket.label, color = Color(0xFF9BA99E), fontSize = 9.sp, maxLines = 1) }
+    }
+}
+
+private fun axisMoney(value: Double): String {
+    val abs = kotlin.math.abs(value)
+    return when {
+        abs >= 1000 -> String.format(Locale("es", "ES"), "%.1f k€", value / 1000.0)
+        abs >= 100 -> String.format(Locale("es", "ES"), "%.0f €", value)
+        else -> String.format(Locale("es", "ES"), "%.2f €", value)
     }
 }
 
