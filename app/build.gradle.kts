@@ -29,7 +29,11 @@ defaultConfig {
     }
 
     buildTypes {
-        release {
+        debug {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+        }
+release {
             signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
         }
