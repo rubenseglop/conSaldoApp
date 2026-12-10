@@ -46,7 +46,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_NAME="$(grep -m1 'versionName = "' app/build.gradle.kts | sed 's/.*versionName = "//; s/".*//')"
           if [ -z "$VERSION_NAME" ]; then
             echo "Could not read versionName from app/build.gradle.kts"
             exit 1
@@ -56,7 +56,16 @@ jobs:
 
       - name: Build debug APK for pull requests
         if: github.event_name == 'pull_request'
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleBetaDebug --no-daemon
+
+      - name: Upload debug APK for testing
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: conSaldoApp-${{ steps.version.outputs.name }}-beta-debug
+          path: app/build/outputs/apk/beta/debug/app-beta-debug.apk
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Decode unified master signing key
         if: github.event_name != 'pull_request'
@@ -82,15 +91,15 @@ jobs:
 
       - name: Build signed release APK
         if: github.event_name != 'pull_request'
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleStableRelease --no-daemon
 
       - name: Verify APK signature and output
         if: github.event_name != 'pull_request'
         run: |
-          test -s app/build/outputs/apk/release/app-release.apk
+          test -s app/build/outputs/apk/stable/release/app-stable-release.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk conSaldoApp-latest.apk
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/stable/release/app-stable-release.apk
+          cp app/build/outputs/apk/stable/release/app-stable-release.apk conSaldoApp-latest.apk
 
       - name: Upload signed APK artifact
         continue-on-error: true
@@ -98,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: conSaldoApp-${{ steps.version.outputs.name }}-signed
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/stable/release/app-stable-release.apk
           if-no-files-found: error
           retention-days: 3
 
@@ -110,7 +119,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: conSaldoApp v${{ steps.version.outputs.name }}
           files: |
-            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/stable/release/app-stable-release.apk
             conSaldoApp-latest.apk
           generate_release_notes: true
           overwrite_files: true
