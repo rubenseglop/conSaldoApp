@@ -46,7 +46,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\\1/p' app/build.gradle.kts | head -n 1)"
           if [ -z "$VERSION_NAME" ]; then
             echo "Could not read versionName from app/build.gradle.kts"
             exit 1
@@ -57,6 +57,15 @@ jobs:
       - name: Build debug APK for pull requests
         if: github.event_name == 'pull_request'
         run: gradle assembleDebug --no-daemon
+
+      - name: Upload debug APK for testing
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: conSaldoApp-${{ steps.version.outputs.name }}-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Decode unified master signing key
         if: github.event_name != 'pull_request'
