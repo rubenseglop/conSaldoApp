@@ -28,6 +28,19 @@ defaultConfig {
         versionName = "1.8.9"
     }
 
+    // La beta se instala en paralelo con la versión estable.
+    flavorDimensions += "releaseChannel"
+    productFlavors {
+        create("stable") {
+            dimension = "releaseChannel"
+        }
+        create("beta") {
+            dimension = "releaseChannel"
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("masterRelease")
