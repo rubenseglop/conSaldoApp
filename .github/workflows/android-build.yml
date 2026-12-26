@@ -63,7 +63,7 @@ jobs:
           SAFE_BRANCH="${BRANCH//\//-}"
           echo "branch=$SAFE_BRANCH" >> "$GITHUB_OUTPUT"
 
-      - name: Build debug APK for pull requests
+      - name: Build beta APK
         if: github.ref != 'refs/heads/main'
         run: gradle assembleDebug --no-daemon
 
@@ -74,7 +74,7 @@ jobs:
           name: conSaldoApp-beta-${{ steps.beta.outputs.branch }}-${{ github.sha }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 3
 
       - name: Decode unified master signing key
         if: github.ref == 'refs/heads/main'
@@ -108,6 +108,7 @@ jobs:
           test -s app/build/outputs/apk/release/app-release.apk
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk conSaldoApp-latest.apk
 
       - name: Upload signed APK artifact
         continue-on-error: true
@@ -117,7 +118,7 @@ jobs:
           name: conSaldoApp-${{ steps.version.outputs.name }}-signed
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 3
 
       - name: Publish signed GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -126,7 +127,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: conSaldoApp v${{ steps.version.outputs.name }}
-          files: app/build/outputs/apk/release/app-release.apk
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            conSaldoApp-latest.apk
           generate_release_notes: true
           overwrite_files: true
           fail_on_unmatched_files: true
