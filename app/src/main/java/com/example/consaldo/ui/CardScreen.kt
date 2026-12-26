@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,7 +51,7 @@ sealed class ScanState {
     data class Done(val result: MifareCardReader.ReadResult, val timestamp: Long) : ScanState()
 }
 
-private enum class Page { HOME, HISTORY, STATS, CARDS }
+private enum class Page { HOME, HISTORY, STATS, CHARTS, CARDS }
 
 @Composable
 fun CardScreen(
@@ -58,6 +59,7 @@ fun CardScreen(
     nfcAvailable: Boolean,
     cards: List<SavedCardRecord>,
     readings: List<ReadingRecord>,
+    analyticsReadings: List<ReadingRecord>,
     selectedUid: String?,
     onSelectCard: (String) -> Unit,
     onSaveNewCard: (String, String, Double, Long) -> Unit,
@@ -126,6 +128,13 @@ fun CardScreen(
                         colors = navColors()
                     )
                     NavigationBarItem(
+                        selected = page == Page.CHARTS,
+                        onClick = { page = Page.CHARTS },
+                        icon = { Icon(Icons.Default.ShowChart, null) },
+                        label = { Text("Gráficas") },
+                        colors = navColors()
+                    )
+                    NavigationBarItem(
                         selected = page == Page.CARDS,
                         onClick = { page = Page.CARDS },
                         icon = { Icon(Icons.Default.CreditCard, null) },
@@ -155,7 +164,8 @@ fun CardScreen(
                     when (page) {
                         Page.HOME -> HomePage(state, nfcAvailable, cards, selectedUid, onSelectCard)
                         Page.HISTORY -> HistoryPage(readings, cards, onDeleteReading)
-                        Page.STATS -> StatsPage(cards, readings, selectedUid)
+                        Page.STATS -> StatsPage(cards, analyticsReadings, selectedUid)
+                        Page.CHARTS -> ChartsPage(cards, analyticsReadings, selectedUid)
                         Page.CARDS -> CardsPage(
                             cards = cards,
                             selectedUid = selectedUid,
@@ -258,6 +268,7 @@ private fun AppHeader(page: Page, modifier: Modifier = Modifier) {
         Page.HOME -> "Inicio"
         Page.HISTORY -> "Historial"
         Page.STATS -> "Resumen"
+        Page.CHARTS -> "Gráficas"
         Page.CARDS -> "Mis tarjetas"
     }
     Row(
