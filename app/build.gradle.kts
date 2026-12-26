@@ -24,11 +24,15 @@ defaultConfig {
         applicationId = "com.example.consaldo"
         minSdk = 26 // Android 8.0 Oreo, como pide el NFC Mifare Classic
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.8.9"
+        versionCode = 19
+        versionName = "1.9.0"
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+        }
         release {
             signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
