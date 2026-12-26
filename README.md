@@ -26,7 +26,7 @@ Los datos de las tarjetas y el historial se almacenan localmente. No se envían 
 El identificador interno de la tarjeta se utiliza para reconocerla, pero no se muestra en la interfaz.
 
 ## Descargar
-Versión estable: **1.8.6**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/conSaldoApp/releases).
+Versión estable: **1.9.0**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/conSaldoApp/releases).
 
 ## Actualizaciones
 La aplicación consulta GitHub Releases al abrirse. Si hay una versión posterior, permite descargar el APK y abrir el instalador de Android. La instalación requiere confirmación del usuario. Android puede solicitar permiso para instalar aplicaciones desde esa fuente.
